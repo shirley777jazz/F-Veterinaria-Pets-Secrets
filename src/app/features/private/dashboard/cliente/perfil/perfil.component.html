@@ -89,8 +89,28 @@
                     <h5 class="card-title mb-0">Resumen del Perfil</h5>
                 </div>
                 <div class="card-body text-center">
-                    <div class="profile-avatar mb-3">
-                        <i class="bi bi-person-circle"></i>
+                    <div class="profile-avatar-container mb-3">
+                        <input type="file" #fotoInput accept="image/jpeg,image/png,image/webp" class="d-none"
+                            (change)="onFotoSelected($event)">
+                        <div class="profile-avatar" (click)="!subiendoFoto && fotoInput.click()"
+                            title="Haz clic para cambiar tu foto de perfil">
+                            <img *ngIf="currentUser?.fotoUrl; else defaultProfileIcon"
+                                [src]="currentUser?.fotoUrl"
+                                [alt]="currentUser?.nombreCompleto"
+                                class="profile-avatar-img">
+                            <ng-template #defaultProfileIcon>
+                                <i class="bi bi-person-circle"></i>
+                            </ng-template>
+                            <div class="profile-avatar-overlay">
+                                <span *ngIf="subiendoFoto" class="spinner-border spinner-border-sm text-white"></span>
+                                <i *ngIf="!subiendoFoto" class="bi bi-camera-fill"></i>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2 btn-cambiar-foto"
+                            (click)="fotoInput.click()" [disabled]="subiendoFoto">
+                            <i class="bi bi-camera me-1"></i>
+                            {{ subiendoFoto ? 'Subiendo...' : (currentUser?.fotoUrl ? 'Cambiar foto' : 'Subir foto') }}
+                        </button>
                     </div>
                     <h6 class="fw-bold">{{ currentUser?.nombreCompleto }}</h6>
                     <p class="text-muted mb-2">{{ currentUser?.email }}</p>

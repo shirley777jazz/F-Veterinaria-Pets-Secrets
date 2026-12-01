@@ -65,7 +65,8 @@ export class AuthService {
       telefono: u?.telefono ?? u?.phone ?? '',
       password: u?.password ?? '',
       rol: u?.rol ?? 'usuario',
-      fechaRegistro: u?.fechaRegistro ?? new Date().toISOString()
+      fechaRegistro: u?.fechaRegistro ?? new Date().toISOString(),
+      fotoUrl: u?.fotoUrl ?? undefined
     };
     return user;
   }
@@ -130,6 +131,22 @@ export class AuthService {
       );
   }
 
+  /** Login con Google usando el idToken emitido por Google Identity Services */
+  loginWithGoogle(idToken: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.API_URL}/google`, { idToken })
+      .pipe(
+        tap((response: any) => {
+          const user = this.mapResponseToUser(response);
+          this.persistAuth(true, user, response.token);
+          this.pushState(true, user);
+        }),
+        catchError((error: any) => {
+          console.error('Error en login con Google:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
   /** Registro con backend */
   register(registerData: RegisterRequest): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.API_URL}/register`, registerData)
@@ -149,7 +166,8 @@ export class AuthService {
       telefono: response.telefono,
       password: '',
       rol: response.rol as 'usuario' | 'admin',
-      fechaRegistro: response.fechaRegistro || new Date().toISOString()
+      fechaRegistro: response.fechaRegistro || new Date().toISOString(),
+      fotoUrl: response.fotoUrl || undefined
     };
   }
 
@@ -237,6 +255,44 @@ export class AuthService {
         }),
         catchError(error => {
           console.error('Error updating profile:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  /** Subir imagen de perfil al servidor */
+  uploadProfileImage(file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const headers = new HttpHeaders({
+      'Authorization': `Bearer ${this.getToken()}`
+    });
+    return this.http.post('http://localhost:8080/api/files/upload-image', formData, { headers });
+  }
+
+  /** Actualizar solo la foto de perfil en el backend y refrescar el estado global */
+  updateProfilePhoto(fotoUrl: string): Observable<Usuario> {
+    const current = this.getCurrentUser();
+    if (!current) {
+      return throwError(() => new Error('No hay usuario autenticado'));
+    }
+
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${this.getToken()}`
+    });
+
+    return this.http.patch<any>(`http://localhost:8080/api/usuarios/${current.id}/foto`, { fotoUrl }, { headers })
+      .pipe(
+        tap((response: any) => {
+          const updatedUser = response.usuario || response;
+          const normalized = this.normalizeUser(updatedUser);
+          const token = this.getToken();
+          this.persistAuth(true, normalized, token || undefined);
+          this.updateAuthState();
+        }),
+        catchError(error => {
+          console.error('Error updating profile photo:', error);
           return throwError(() => error);
         })
       );

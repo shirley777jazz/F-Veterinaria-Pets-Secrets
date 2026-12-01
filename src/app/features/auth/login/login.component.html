@@ -14,15 +14,36 @@
                     </div>
                     <div class="mb-3">
                         <label for="password" class="form-label">Contraseña</label>
-                        <input type="password" class="form-control form-control-lg" id="password"
-                            placeholder="Ingresa tu contraseña" [(ngModel)]="password" name="password" required>
+                        <div class="position-relative">
+                            <input [type]="mostrarPassword ? 'text' : 'password'"
+                                class="form-control form-control-lg pe-5" id="password"
+                                placeholder="Ingresa tu contraseña" [(ngModel)]="password" name="password" required>
+                            <button type="button" class="btn-toggle-password" (click)="togglePassword()"
+                                [title]="mostrarPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
+                                [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Ver contraseña'">
+                                <i class="bi" [ngClass]="mostrarPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="boton btn btn-primary btn-lg w-100 mt-3 shadow-sm">Ingresar</button>
                 </form>
+
+                <div class="divider-google my-4">
+                    <span>o continúa con</span>
+                </div>
+
+                <div class="google-btn-wrapper">
+                    <div id="google-btn" class="d-flex justify-content-center w-100"></div>
+                    <div *ngIf="cargandoGoogle" class="text-center text-muted small mt-2">
+                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        Verificando cuenta de Google...
+                    </div>
+                </div>
+
                 <div *ngIf="error" class="alert alert-danger mt-3 text-center">{{ error }}</div>
                 <div class="mt-4 text-center">
                     <span>¿No tienes cuenta?</span>
-                    <a routerLink="/registro" class="fw-semibold text-decoration-none">Regístrate</a>
+                    <a routerLink="/registro" class="fw-semibold text-decoration-none"> Regístrate</a>
                 </div>
             </div>
         </div>
