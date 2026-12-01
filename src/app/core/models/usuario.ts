@@ -6,6 +6,7 @@ export interface Usuario {
   password?: string;  // Cambio: opcional por seguridad
   rol: 'usuario' | 'admin';  // Cambio: requerido
   fechaRegistro?: string;  // Nuevo: para compatibilidad con backend
+  fotoUrl?: string;
 }
 
 // Re-exportar interfaces del backend para compatibilidad

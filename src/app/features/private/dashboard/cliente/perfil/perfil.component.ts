@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Usuario } from '../../../../../core/models/usuario';
 import { AuthService } from '../../../../../core/services/auth.service';
+import { NotificacionService } from '../../../../../core/services/notificacion.service';
 
 @Component({
   selector: 'app-perfil',
@@ -15,10 +16,14 @@ export class PerfilComponent implements OnInit{
   currentUser: Usuario | null = null;
   formData: Partial<Usuario> = {};
   loading = false;
+  subiendoFoto = false;
   successMessage = '';
   errorMessage = '';
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private notificacionService: NotificacionService
+  ) {}
 
   ngOnInit(): void {
     this.authService.currentUser$.subscribe(user => {
@@ -27,6 +32,55 @@ export class PerfilComponent implements OnInit{
         this.formData = { ...user };
       }
     });
+  }
+
+  onFotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      this.notificacionService.mostrarAdvertencia('Solo se permiten imágenes en formato JPEG, PNG o WebP.', 'Formato no válido');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.notificacionService.mostrarAdvertencia('La imagen no debe superar los 5 MB.', 'Archivo muy grande');
+      input.value = '';
+      return;
+    }
+
+    this.subiendoFoto = true;
+    this.authService.uploadProfileImage(file).subscribe({
+      next: (uploadRes) => {
+        if (uploadRes && uploadRes.success && uploadRes.url) {
+          const nuevaUrl = `http://localhost:8080${uploadRes.url}`;
+          this.authService.updateProfilePhoto(nuevaUrl).subscribe({
+            next: () => {
+              this.subiendoFoto = false;
+              this.notificacionService.mostrarExito('Tu foto de perfil ha sido actualizada correctamente.', 'Foto Actualizada');
+            },
+            error: (err) => {
+              this.subiendoFoto = false;
+              console.error('Error al guardar foto en usuario:', err);
+              this.notificacionService.mostrarError('No se pudo guardar la foto de perfil. Intenta nuevamente.');
+            }
+          });
+        } else {
+          this.subiendoFoto = false;
+          this.notificacionService.mostrarError('Error al subir la imagen al servidor.');
+        }
+      },
+      error: (err) => {
+        this.subiendoFoto = false;
+        console.error('Error al subir imagen:', err);
+        this.notificacionService.mostrarError('Error al subir la imagen. Intenta nuevamente.');
+      }
+    });
+
+    input.value = '';
   }
 
   onSubmit(): void {

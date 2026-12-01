@@ -42,3 +42,47 @@
      height: 3rem;
      font-size: 1rem;
  }
+
+ .divider-google {
+     display: flex;
+     align-items: center;
+     text-align: center;
+     color: var(--gris-oscuro, #6c757d);
+     font-size: 0.875rem;
+ }
+
+ .divider-google::before,
+ .divider-google::after {
+     content: '';
+     flex: 1;
+     border-bottom: 1px solid #dee2e6;
+ }
+
+ .divider-google span {
+     padding: 0 0.75rem;
+ }
+
+ .google-btn-wrapper {
+     min-height: 44px;
+ }
+
+ .btn-toggle-password {
+     position: absolute;
+     top: 50%;
+     right: 12px;
+     transform: translateY(-50%);
+     background: transparent;
+     border: none;
+     color: var(--gris-oscuro, #6c757d);
+     font-size: 1.15rem;
+     padding: 0.25rem 0.4rem;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     cursor: pointer;
+     transition: color 0.2s ease;
+ }
+
+ .btn-toggle-password:hover {
+     color: var(--azul, #1A4E8D);
+ }
