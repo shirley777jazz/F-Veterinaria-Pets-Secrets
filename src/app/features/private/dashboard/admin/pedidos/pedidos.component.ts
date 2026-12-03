@@ -1,9 +1,11 @@
-import { formatearFecha as utilsFormatearFecha, formatearFechaParaInput as utilsFormatearFechaParaInput } from '../../../../../core/utils/date-utils';
+import { formatearFecha as utilsFormatearFecha, formatearFechaParaInput as utilsFormatearFechaParaInput, parsearFechaObj } from '../../../../../core/utils/date-utils';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AdminPedidosService, PedidoEstadisticas, FiltrosPedidos } from './admin-pedidos.service';
+import { AdminPedidosService, PedidoEstadisticas } from './admin-pedidos.service';
+import { AdminPedidosExportService } from './admin-pedidos-export.service';
 import { PedidoDetalle } from '../../../../../core/services/pedidos.service';
+import { PdfPedidoService } from '../../../../../core/services/pdf-pedido.service';
 
 @Component({
   selector: 'app-pedidos',
@@ -17,6 +19,8 @@ export class PedidosComponent implements OnInit {
   pedidosFiltrados: PedidoDetalle[] = [];
   searchTerm: string = '';
   filtroEstado: string = '';
+  fechaDesde: string = '';
+  fechaHasta: string = '';
   mostrarModal: boolean = false;
   pedidoEditando: PedidoDetalle | null = null;
   pedidoDetalle: PedidoDetalle | null = null;
@@ -38,7 +42,11 @@ export class PedidosComponent implements OnInit {
   // Estados disponibles
   estados: string[] = [];
 
-  constructor(private adminPedidosService: AdminPedidosService) {}
+  constructor(
+    private adminPedidosService: AdminPedidosService,
+    private adminPedidosExportService: AdminPedidosExportService,
+    private pdfPedidoService: PdfPedidoService
+  ) {}
 
   ngOnInit(): void {
     this.estados = this.adminPedidosService.getEstadosDisponibles();
@@ -91,11 +99,12 @@ export class PedidosComponent implements OnInit {
     
     // Filtrar por término de búsqueda
     if (this.searchTerm) {
+      const term = this.searchTerm.toLowerCase();
       pedidosFiltrados = pedidosFiltrados.filter(pedido =>
-        pedido.codigo.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        pedido.usuarioNombre?.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        pedido.usuarioEmail?.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        pedido.detalles.some(detalle => detalle.productoNombre.toLowerCase().includes(this.searchTerm.toLowerCase()))
+        pedido.codigo.toLowerCase().includes(term) ||
+        pedido.usuarioNombre?.toLowerCase().includes(term) ||
+        pedido.usuarioEmail?.toLowerCase().includes(term) ||
+        pedido.detalles.some(detalle => detalle.productoNombre.toLowerCase().includes(term))
       );
     }
     
@@ -105,6 +114,29 @@ export class PedidosComponent implements OnInit {
         pedido.estado === this.filtroEstado
       );
     }
+
+    // Filtrar por rango de fechas
+    if (this.fechaDesde) {
+      const desde = parsearFechaObj(this.fechaDesde);
+      if (desde) {
+        desde.setHours(0, 0, 0, 0);
+        pedidosFiltrados = pedidosFiltrados.filter(pedido => {
+          const fechaPedido = parsearFechaObj(pedido.fechaPedido);
+          return fechaPedido ? fechaPedido >= desde : false;
+        });
+      }
+    }
+
+    if (this.fechaHasta) {
+      const hasta = parsearFechaObj(this.fechaHasta);
+      if (hasta) {
+        hasta.setHours(23, 59, 59, 999);
+        pedidosFiltrados = pedidosFiltrados.filter(pedido => {
+          const fechaPedido = parsearFechaObj(pedido.fechaPedido);
+          return fechaPedido ? fechaPedido <= hasta : false;
+        });
+      }
+    }
     
     this.pedidosFiltrados = pedidosFiltrados;
   }
@@ -112,6 +144,8 @@ export class PedidosComponent implements OnInit {
   limpiarFiltros(): void {
     this.searchTerm = '';
     this.filtroEstado = '';
+    this.fechaDesde = '';
+    this.fechaHasta = '';
     this.filtrarPedidos();
   }
 
@@ -224,15 +258,28 @@ export class PedidosComponent implements OnInit {
 
 
 
-  exportarPedidos(): void {
-    // Funcionalidad de exportación
-    const dataStr = JSON.stringify(this.pedidosFiltrados, null, 2);
-    const dataBlob = new Blob([dataStr], {type: 'application/json'});
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'pedidos.json';
-    link.click();
+  exportarExcel(): void {
+    this.adminPedidosExportService.exportarExcel(this.pedidosFiltrados, {
+      busqueda: this.searchTerm,
+      estado: this.filtroEstado,
+      fechaDesde: this.fechaDesde,
+      fechaHasta: this.fechaHasta
+    });
+  }
+
+  exportarPdf(): void {
+    this.adminPedidosExportService.exportarPdf(this.pedidosFiltrados, {
+      busqueda: this.searchTerm,
+      estado: this.filtroEstado,
+      fechaDesde: this.fechaDesde,
+      fechaHasta: this.fechaHasta
+    });
+  }
+
+  exportarComprobanteDetalle(): void {
+    if (this.pedidoDetalle) {
+      this.pdfPedidoService.exportarComprobantePedido(this.pedidoDetalle);
+    }
   }
 
 

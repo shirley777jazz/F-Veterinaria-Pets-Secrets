@@ -63,13 +63,15 @@ export class PdfPedidoService {
     const codigoTexto = pedido.codigo ? `${pedido.codigo} (#${pedido.id})` : `#${pedido.id}`;
     doc.text(codigoTexto, 130, 26);
 
-    // Badge ENTREGADO
-    doc.setFillColor(34, 197, 94); // Verde #22c55e
-    doc.roundedRect(130, 29, 30, 6, 2, 2, 'F');
+    // Badge de estado dinámico
+    const estadoUpper = String(pedido.estado || 'ENTREGADO').trim().toUpperCase();
+    const estadoBadgeColor = this.obtenerColorEstado(estadoUpper);
+    doc.setFillColor(estadoBadgeColor[0], estadoBadgeColor[1], estadoBadgeColor[2]);
+    doc.roundedRect(130, 29, 36, 6, 2, 2, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.text('ENTREGADO', 134, 33.5);
+    doc.text(estadoUpper, 148, 33.3, { align: 'center' });
 
     // Línea divisoria
     doc.setDrawColor(226, 232, 240);
@@ -223,12 +225,15 @@ export class PdfPedidoService {
     doc.text('TOTAL PAGADO:', totalBoxX + 6, finalY + 24);
     doc.text(`S/ ${Number(pedido.total || 0).toFixed(2)}`, totalBoxX + totalBoxWidth - 6, finalY + 24, { align: 'right' });
 
-    // Mensaje de conformidad
+    // Mensaje de conformidad según estado
     doc.setFontSize(8);
     doc.setFont('helvetica', 'italic');
     doc.setTextColor(100, 116, 139);
-    doc.text('Estado: Pedido entregado y verificado en destino a satisfacción del cliente.', 14, finalY + 10);
-    doc.text('Este documento sirve como constancia oficial de entrega y comprobante de compra.', 14, finalY + 16);
+    const mensajeEstado = estadoUpper === 'ENTREGADO'
+      ? 'Estado: Pedido entregado y verificado en destino a satisfacción del cliente.'
+      : `Estado actual del pedido: ${estadoUpper}.`;
+    doc.text(mensajeEstado, 14, finalY + 10);
+    doc.text('Este documento sirve como constancia y comprobante de compra.', 14, finalY + 16);
 
     // ---- PIE DE PÁGINA ----
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -244,5 +249,23 @@ export class PdfPedidoService {
     // Guardar / Descargar PDF
     const filename = `Comprobante-Pedido-${pedido.codigo || pedido.id}.pdf`;
     doc.save(filename);
+  }
+
+  private obtenerColorEstado(estado: string): [number, number, number] {
+    switch (estado) {
+      case 'ENTREGADO':
+        return [34, 197, 94];
+      case 'ENVIADO':
+        return [6, 182, 212];
+      case 'PROCESANDO':
+      case 'CONFIRMADO':
+      case 'EN_PREPARACION':
+        return [139, 92, 246];
+      case 'CANCELADO':
+        return [239, 68, 68];
+      case 'PENDIENTE':
+      default:
+        return [245, 158, 11];
+    }
   }
 }
