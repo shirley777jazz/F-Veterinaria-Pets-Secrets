@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { EstadisticasResponse } from '../models/estadisticas.interface';
+import { DashboardAnaliticoResponse, EstadisticasResponse } from '../models/estadisticas.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -27,6 +27,12 @@ export class EstadisticasService {
 
   obtenerReporte(): Observable<EstadisticasResponse> {
     return this.http.get<EstadisticasResponse>(`${this.apiUrl}/reporte`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  obtenerDashboardAnalitico(periodo: 'mensual' | 'semanal' = 'mensual'): Observable<DashboardAnaliticoResponse> {
+    return this.http.get<DashboardAnaliticoResponse>(`${this.apiUrl}/analitico?periodo=${periodo}`, {
       headers: this.getHeaders()
     });
   }

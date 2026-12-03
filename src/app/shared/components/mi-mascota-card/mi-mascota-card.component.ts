@@ -9,6 +9,7 @@ export interface MiMascota {
   foto: string;
   fechaRegistro: Date;
   proximaCita?: Date;
+  sedeNombre?: string;
 }
 
 @Component({

@@ -1,301 +1,520 @@
 <div class="admin-panel">
-    <!-- Header del Panel -->
-    <div class="panel-header mb-4">
-        <h2 class="panel-title">Panel de Administración</h2>
-                    <p class="subtitle text-muted">Bienvenido de vuelta, {{ currentUser?.nombreCompleto }}</p>
-    </div>
-
-    <!-- Tarjetas de Estadísticas -->
-    <div class="row g-4 mb-5">
-        <!-- Usuarios Registrados -->
-        <div class="col-xxl-3  col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4  shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Usuarios Registrados</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">{{ stats?.usuariosRegistrados || 0 }}</span>
-                        </h3>
-                        <small class="text-success">Total en sistema</small>
-                    </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-people fs-5"></i>
-                    </div>
-                </div>
-            </div>
+    <!-- Top Bar Ejecutiva -->
+    <div class="panel-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="panel-title mb-1">Panel de Administración</h2>
+            <p class="panel-subtitle text-muted mb-0">Bienvenido de vuelta, {{ currentUser?.nombreCompleto }}</p>
         </div>
-
-        <!-- Mascotas en Adopción -->
-        <div class="col-xxl-3 col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Mascotas en Adopción</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">{{ stats?.mascotasAdopcion || 0 }}</span>
-                        </h3>
-                        <small class="text-info">Disponibles ahora</small>
-                    </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-heart fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Pedidos Pendientes -->
-        <div class="col-xxl-3 col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Pedidos Pendientes</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">{{ stats?.pedidosPendientes || 0 }}</span>
-                        </h3>
-                        <small class="text-warning">Requieren atención</small>
-                    </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-bag fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Citas Hoy -->
-        <div class="col-xxl-3 col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Citas Hoy</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">{{ stats?.citasHoy || 0 }}</span>
-                        </h3>
-                        <small class="text-success">Programadas para hoy</small>
-                    </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-calendar-event fs-5"></i>
-                    </div>
-                </div>
-            </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-primary btn-action" (click)="recargarTodo()"
+                    [disabled]="cargandoEstadisticas || cargandoAnalitico">
+                <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+            </button>
+            <button type="button" class="btn btn-primary btn-action" (click)="togglePanelReportes()">
+                <i class="bi bi-file-earmark-bar-graph me-2"></i>
+                {{ mostrarPanelReportes ? 'Ocultar Reportes' : 'Reportes PDF' }}
+            </button>
         </div>
     </div>
 
-    <!-- Segunda fila de estadísticas -->
-    <div class="row g-4 mb-5">
-        <!-- Productos en Stock -->
-        <div class="col-lg-6 col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Productos en Stock</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">{{ stats?.productosStock || 0 }}</span>
-                        </h3>
-                        <small class="text-info">Con inventario disponible</small>
-                    </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-box-seam fs-5"></i>
-                    </div>
-                </div>
+    <!-- Panel Colapsable de Reportes Administrativos -->
+    <div *ngIf="mostrarPanelReportes" class="reportes-collapse bg-white rounded-3 p-4 shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-0 text-azul-oscuro">
+                    <i class="bi bi-file-earmark-pdf me-2 text-primary"></i>Reportes Administrativos por Período
+                </h5>
+                <small class="text-muted">Genera un resumen ejecutivo y expórtalo a PDF</small>
+            </div>
+            <button type="button" class="btn-close" aria-label="Cerrar" (click)="mostrarPanelReportes = false"></button>
+        </div>
+
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="fechaInicio" class="form-label fw-semibold small">Fecha de Inicio</label>
+                <input type="date" class="form-control" id="fechaInicio" [(ngModel)]="fechaInicio" [max]="fechaFin">
+            </div>
+            <div class="col-md-4">
+                <label for="fechaFin" class="form-label fw-semibold small">Fecha de Fin</label>
+                <input type="date" class="form-control" id="fechaFin" [(ngModel)]="fechaFin" [min]="fechaInicio">
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button class="btn btn-primary flex-fill" (click)="generarReporte()" [disabled]="cargandoReporte">
+                    <span *ngIf="cargandoReporte" class="spinner-border spinner-border-sm me-2"></span>
+                    <i *ngIf="!cargandoReporte" class="bi bi-graph-up me-2"></i>
+                    {{ cargandoReporte ? 'Generando...' : 'Generar' }}
+                </button>
+                <button *ngIf="reporteGenerado" class="btn btn-danger" (click)="exportarPDF()" title="Exportar PDF">
+                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                </button>
+                <button *ngIf="reporteGenerado" class="btn btn-outline-secondary" (click)="limpiarReporte()" title="Limpiar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
         </div>
 
-        <!-- Valor Inventario -->
-        <div class="col-lg-6 col-md-6">
-            <div class="stat-card bg-white rounded-3 p-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="text-muted mb-2">Valor Inventario</h6>
-                        <h3 class="fw-bold mb-0">
-                            <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm" role="status"></span>
-                            <span *ngIf="!cargandoEstadisticas">S/{{ stats?.valorInventario?.toFixed(2) || '0.00' }}</span>
-                        </h3>
-                        <small class="text-success">Valor total en stock</small>
+        <div *ngIf="reporteGenerado && !cargandoReporte" class="mt-4 pt-3 border-top">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <span class="badge bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-calendar-range me-2 text-primary"></i>
+                    Período: {{ formatearFecha(fechaInicio) }} - {{ formatearFecha(fechaFin) }}
+                </span>
+                <span class="badge bg-primary px-3 py-2">
+                    Total General: {{ reporteData.usuarios + reporteData.mascotasAdopcion + reporteData.adopciones + reporteData.productos + reporteData.pedidos + reporteData.citas }}
+                </span>
+            </div>
+            <div class="row g-3">
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">Usuarios</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.usuarios }}</strong>
                     </div>
-                    <div
-                        class="stat-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                        <i class="bi bi-cash fs-5"></i>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">En Adopción</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.mascotasAdopcion }}</strong>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">Adopciones</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.adopciones }}</strong>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">Productos</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.productos }}</strong>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">Pedidos</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.pedidos }}</strong>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="mini-report-card">
+                        <small class="text-muted d-block">Citas</small>
+                        <strong class="fs-4 text-azul-oscuro">{{ reporteData.citas }}</strong>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SECCIÓN DE REPORTES -->
-    <div class="reportes-section">
-        <div class="section-header mb-4">
-            <h3 class="section-title">Reportes Administrativos</h3>
-            <p class="section-subtitle text-muted">Genera reportes detallados por rango de fechas de todas las secciones administrativas</p>
-        </div>
-
-        <!-- Filtros de Fecha -->
-        <div class="filtros-card bg-white rounded-3 p-4 shadow-sm mb-4">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label for="fechaInicio" class="form-label fw-semibold">Fecha de Inicio</label>
-                    <input type="date" 
-                           class="form-control" 
-                           id="fechaInicio" 
-                           [(ngModel)]="fechaInicio"
-                           [max]="fechaFin">
+    <!-- Fila Única Simétrica de 6 KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-azul bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">Usuarios</span>
+                    <span class="kpi-icon kpi-icon-azul"><i class="bi bi-people"></i></span>
                 </div>
-                <div class="col-md-4">
-                    <label for="fechaFin" class="form-label fw-semibold">Fecha de Fin</label>
-                    <input type="date" 
-                           class="form-control" 
-                           id="fechaFin" 
-                           [(ngModel)]="fechaFin"
-                           [min]="fechaInicio">
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-primary btn-lg w-100" 
-                            (click)="generarReporte()"
-                            [disabled]="cargandoReporte">
-                        <span *ngIf="cargandoReporte" class="spinner-border spinner-border-sm me-2"></span>
-                        <i *ngIf="!cargandoReporte" class="bi bi-graph-up me-2"></i>
-                        {{ cargandoReporte ? 'Generando...' : 'Generar Reporte' }}
-                    </button>
-                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">{{ stats?.usuariosRegistrados || 0 }}</span>
+                </h3>
+                <small class="kpi-hint text-muted">Registrados en sistema</small>
             </div>
         </div>
 
-        <!-- Loading State -->
-        <div *ngIf="cargandoReporte" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Cargando...</span>
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-celeste bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">En Adopción</span>
+                    <span class="kpi-icon kpi-icon-celeste"><i class="bi bi-heart"></i></span>
+                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">{{ stats?.mascotasAdopcion || 0 }}</span>
+                </h3>
+                <small class="kpi-hint text-muted">Mascotas disponibles</small>
             </div>
-            <p class="mt-3 text-muted">Generando reporte, por favor espera...</p>
         </div>
 
-        <!-- Resultados del Reporte -->
-        <div *ngIf="reporteGenerado && !cargandoReporte" class="resultados-reporte">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0">Resultados del Reporte</h4>
-                <div class="acciones-reporte">
-                    <button class="btn btn-danger me-2" (click)="exportarPDF()">
-                        <i class="bi bi-file-earmark-pdf me-2"></i>Exportar PDF
-                    </button>
-                    <button class="btn btn-outline-secondary" (click)="limpiarReporte()">
-                        <i class="bi bi-arrow-clockwise me-2"></i>Limpiar
-                    </button>
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-alerta bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">Pedidos Pend.</span>
+                    <span class="kpi-icon kpi-icon-alerta"><i class="bi bi-bag"></i></span>
+                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">{{ stats?.pedidosPendientes || 0 }}</span>
+                </h3>
+                <small class="kpi-hint text-alerta">Requieren atención</small>
+            </div>
+        </div>
+
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-verde bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">Citas Hoy</span>
+                    <span class="kpi-icon kpi-icon-verde"><i class="bi bi-calendar-event"></i></span>
+                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">{{ stats?.citasHoy || 0 }}</span>
+                </h3>
+                <small class="kpi-hint text-verde">Programadas hoy</small>
+            </div>
+        </div>
+
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-azul bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">En Stock</span>
+                    <span class="kpi-icon kpi-icon-azul"><i class="bi bi-box-seam"></i></span>
+                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">{{ stats?.productosStock || 0 }}</span>
+                </h3>
+                <small class="kpi-hint text-muted">Productos disponibles</small>
+            </div>
+        </div>
+
+        <div class="col-xxl-2 col-md-4 col-sm-6">
+            <div class="kpi-card kpi-verde bg-white rounded-3 p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-label">Valor Stock</span>
+                    <span class="kpi-icon kpi-icon-verde"><i class="bi bi-cash"></i></span>
+                </div>
+                <h3 class="kpi-value mb-1">
+                    <span *ngIf="cargandoEstadisticas" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="!cargandoEstadisticas">S/{{ stats?.valorInventario?.toFixed(2) || '0.00' }}</span>
+                </h3>
+                <small class="kpi-hint text-verde">Total en inventario</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra Unificada de Dashboards Analíticos -->
+    <div class="dashboards-toolbar bg-white rounded-3 p-2 px-3 shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="segmented-tabs" role="tablist">
+            <button type="button" class="segmented-btn" [class.active]="tabActivo === 'ejecutivo'" (click)="cambiarTab('ejecutivo')">
+                <i class="bi bi-graph-up-arrow me-1"></i>Ejecutivo
+            </button>
+            <button type="button" class="segmented-btn" [class.active]="tabActivo === 'clinico'" (click)="cambiarTab('clinico')">
+                <i class="bi bi-heart-pulse me-1"></i>Clínico y Citas
+            </button>
+            <button type="button" class="segmented-btn" [class.active]="tabActivo === 'tienda'" (click)="cambiarTab('tienda')">
+                <i class="bi bi-shop me-1"></i>Tienda e Inventario
+            </button>
+            <button type="button" class="segmented-btn" [class.active]="tabActivo === 'adopciones'" (click)="cambiarTab('adopciones')">
+                <i class="bi bi-house-heart me-1"></i>Adopciones y Bienestar
+            </button>
+        </div>
+
+        <div *ngIf="tabActivo === 'ejecutivo'" class="btn-group periodo-switch" role="group" aria-label="Periodo">
+            <button type="button" class="btn btn-sm"
+                    [ngClass]="periodoEvolucion === 'mensual' ? 'btn-primary' : 'btn-outline-primary'"
+                    (click)="cambiarPeriodo('mensual')">Mensual (6m)</button>
+            <button type="button" class="btn btn-sm"
+                    [ngClass]="periodoEvolucion === 'semanal' ? 'btn-primary' : 'btn-outline-primary'"
+                    (click)="cambiarPeriodo('semanal')">Semanal (8s)</button>
+        </div>
+    </div>
+
+    <!-- Estado de carga analítico -->
+    <div *ngIf="cargandoAnalitico" class="text-center py-5 bg-white rounded-3 shadow-sm">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando gráficos...</span>
+        </div>
+        <p class="mt-3 text-muted mb-0">Cargando análisis del sistema...</p>
+    </div>
+
+    <!-- Error analítico -->
+    <div *ngIf="errorAnalitico && !cargandoAnalitico" class="alert alert-warning d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle me-2"></i>{{ errorAnalitico }}</span>
+        <button class="btn btn-sm btn-outline-primary" (click)="cargarDashboardAnalitico()">Reintentar</button>
+    </div>
+
+    <!-- Contenido de los 4 Dashboards -->
+    <div *ngIf="analitico && !cargandoAnalitico">
+        <!-- 1. DASHBOARD EJECUTIVO / GENERAL -->
+        <div *ngIf="tabActivo === 'ejecutivo'" class="row g-4">
+            <div class="col-lg-7">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="chart-title">
+                                <i class="bi bi-activity me-2 text-primary"></i>Evolución de Ingresos
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Tienda (Pedidos) vs. Servicios Veterinarios (Citas)</p>
+                        </div>
+                        <span class="badge-resumen">
+                            Total: S/{{ totalIngresosPeriodo().toFixed(2) }}
+                        </span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="chartEjecutivoIngresos"></canvas>
+                    </div>
                 </div>
             </div>
 
-            <div class="periodo-info alert alert-info mb-4">
-                <i class="bi bi-calendar-range me-2"></i>
-                <strong>Período:</strong> {{ formatearFecha(fechaInicio) }} - {{ formatearFecha(fechaFin) }}
+            <div class="col-lg-5">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="chart-title">
+                                <i class="bi bi-geo-alt me-2 text-primary"></i>Volumen de Citas por Sede
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Jicamarca, Paradita y Mariscal por estado</p>
+                        </div>
+                        <span class="badge-resumen">
+                            {{ totalCitasSedes() }} citas
+                        </span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas *ngIf="analitico.ejecutivo.citasPorSede.length > 0" id="chartEjecutivoSedes"></canvas>
+                        <div *ngIf="analitico.ejecutivo.citasPorSede.length === 0" class="empty-chart">
+                            <i class="bi bi-bar-chart text-muted fs-1"></i>
+                            <p class="text-muted mt-2 mb-0">Aún no hay citas registradas por sede</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. DASHBOARD CLÍNICO Y DE CITAS -->
+        <div *ngIf="tabActivo === 'clinico'" class="row g-4">
+            <div class="col-lg-6">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header mb-3">
+                        <h5 class="chart-title">
+                            <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Top Servicios Más Demandados
+                        </h5>
+                        <p class="chart-subtitle text-muted mb-0">Conteo de citas activas por servicio</p>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas *ngIf="analitico.clinico.topServicios.length > 0" id="chartClinicoServicios"></canvas>
+                        <div *ngIf="analitico.clinico.topServicios.length === 0" class="empty-chart">
+                            <i class="bi bi-clipboard2-pulse text-muted fs-1"></i>
+                            <p class="text-muted mt-2 mb-0">Sin servicios con citas registradas</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Tarjetas de Resultados -->
+            <div class="col-lg-6">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header mb-3">
+                        <h5 class="chart-title">
+                            <i class="bi bi-person-badge me-2 text-primary"></i>Carga Laboral por Veterinario
+                        </h5>
+                        <p class="chart-subtitle text-muted mb-0">Citas asignadas vs. completadas por profesional</p>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas *ngIf="analitico.clinico.cargaVeterinarios.length > 0" id="chartClinicoVeterinarios"></canvas>
+                        <div *ngIf="analitico.clinico.cargaVeterinarios.length === 0" class="empty-chart">
+                            <i class="bi bi-person-badge text-muted fs-1"></i>
+                            <p class="text-muted mt-2 mb-0">Sin carga laboral registrada</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="chart-title">
+                                <i class="bi bi-check2-circle me-2 text-primary"></i>Tasa de Cumplimiento de Citas
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Proporción completadas vs. canceladas vs. pendientes</p>
+                        </div>
+                        <span class="badge-resumen">
+                            {{ tasaCumplimientoCitas() }}% completadas
+                        </span>
+                    </div>
+                    <div class="chart-wrapper chart-wrapper-sm">
+                        <canvas *ngIf="totalCitasCumplimiento() > 0" id="chartClinicoCumplimiento"></canvas>
+                        <div *ngIf="totalCitasCumplimiento() === 0" class="empty-chart">
+                            <i class="bi bi-pie-chart text-muted fs-1"></i>
+                            <p class="text-muted mt-2 mb-0">Aún no hay citas para calcular cumplimiento</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                    <div class="chart-header mb-3">
+                        <h5 class="chart-title">
+                            <i class="bi bi-hearts me-2 text-primary"></i>Distribución de Pacientes por Especie
+                        </h5>
+                        <p class="chart-subtitle text-muted mb-0">Mascotas atendidas según especie</p>
+                    </div>
+                    <div class="chart-wrapper chart-wrapper-sm">
+                        <canvas *ngIf="analitico.clinico.pacientesPorEspecie.length > 0" id="chartClinicoEspecies"></canvas>
+                        <div *ngIf="analitico.clinico.pacientesPorEspecie.length === 0" class="empty-chart">
+                            <i class="bi bi-pie-chart text-muted fs-1"></i>
+                            <p class="text-muted mt-2 mb-0">Sin atenciones registradas por especie</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. DASHBOARD DE TIENDA E INVENTARIO -->
+        <div *ngIf="tabActivo === 'tienda'">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="kpi-card kpi-verde bg-white rounded-3 p-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="kpi-label">Valor Inventario Activo</span>
+                            <span class="kpi-icon kpi-icon-verde"><i class="bi bi-currency-dollar"></i></span>
+                        </div>
+                        <h3 class="kpi-value mb-1">S/{{ analitico.tiendaInventario.valorInventarioActivo.toFixed(2) }}</h3>
+                        <small class="kpi-hint text-verde">Productos activos en catálogo</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="kpi-card kpi-alerta bg-white rounded-3 p-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="kpi-label">Stock Crítico (≤ 5)</span>
+                            <span class="kpi-icon kpi-icon-alerta"><i class="bi bi-exclamation-triangle"></i></span>
+                        </div>
+                        <h3 class="kpi-value mb-1">{{ analitico.tiendaInventario.stockCritico }}</h3>
+                        <small class="kpi-hint text-alerta">Requieren reposición pronta</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="kpi-card kpi-peligro bg-white rounded-3 p-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="kpi-label">Productos Agotados (0)</span>
+                            <span class="kpi-icon kpi-icon-peligro"><i class="bi bi-x-octagon"></i></span>
+                        </div>
+                        <h3 class="kpi-value mb-1">{{ analitico.tiendaInventario.stockAgotado }}</h3>
+                        <small class="kpi-hint text-danger">Sin unidades disponibles</small>
+                    </div>
+                </div>
+            </div>
+
             <div class="row g-4">
-                <!-- Usuarios -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-primary text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Usuarios Registrados</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.usuarios }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-people fs-1 opacity-75"></i>
+                <div class="col-lg-4">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-trophy me-2 text-primary"></i>Top 5 Más Vendidos
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Unidades vendidas en pedidos</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas *ngIf="analitico.tiendaInventario.topProductos.length > 0" id="chartTiendaTopProductos"></canvas>
+                            <div *ngIf="analitico.tiendaInventario.topProductos.length === 0" class="empty-chart">
+                                <i class="bi bi-box-seam text-muted fs-1"></i>
+                                <p class="text-muted mt-2 mb-0">Aún no hay ventas registradas</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Mascotas en Adopción -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-info text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Mascotas en Adopción</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.mascotasAdopcion }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-heart fs-1 opacity-75"></i>
+                <div class="col-lg-4">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-tags me-2 text-primary"></i>Ventas por Categoría
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Ingresos generados (S/)</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas *ngIf="analitico.tiendaInventario.ventasPorCategoria.length > 0" id="chartTiendaCategorias"></canvas>
+                            <div *ngIf="analitico.tiendaInventario.ventasPorCategoria.length === 0" class="empty-chart">
+                                <i class="bi bi-tags text-muted fs-1"></i>
+                                <p class="text-muted mt-2 mb-0">Sin ventas por categoría aún</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Adopciones Realizadas -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-success text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Adopciones Realizadas</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.adopciones }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-house-heart fs-1 opacity-75"></i>
-                            </div>
+                <div class="col-lg-4">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-credit-card me-2 text-primary"></i>Preferencia de Pago
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Proporción Yape vs. Tarjeta</p>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Productos -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-warning text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Productos</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.productos }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-box-seam fs-1 opacity-75"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Pedidos -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-danger text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Pedidos</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.pedidos }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-bag fs-1 opacity-75"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Citas Médicas -->
-                <div class="col-xxl-4 col-md-6">
-                    <div class="resultado-card bg-gradient-secondary text-white rounded-3 p-4 shadow">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-white-50 mb-2">Citas Médicas</h6>
-                                <h2 class="fw-bold mb-0">{{ reporteData.citas }}</h2>
-                            </div>
-                            <div class="resultado-icon">
-                                <i class="bi bi-calendar-heart fs-1 opacity-75"></i>
+                        <div class="chart-wrapper chart-wrapper-sm">
+                            <canvas *ngIf="analitico.tiendaInventario.preferenciaPago.length > 0" id="chartTiendaMetodoPago"></canvas>
+                            <div *ngIf="analitico.tiendaInventario.preferenciaPago.length === 0" class="empty-chart">
+                                <i class="bi bi-credit-card text-muted fs-1"></i>
+                                <p class="text-muted mt-2 mb-0">Sin pedidos registrados aún</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Resumen Total -->
-            <div class="resumen-total mt-4">
-                <div class="alert alert-dark text-center">
-                    <h5 class="mb-0">
-                        <i class="bi bi-calculator me-2"></i>
-                        <strong>TOTAL GENERAL: {{ reporteData.usuarios + reporteData.mascotasAdopcion + reporteData.adopciones + reporteData.productos + reporteData.pedidos + reporteData.citas }}</strong>
-                    </h5>
+        <!-- 4. DASHBOARD DE ADOPCIONES Y BIENESTAR ANIMAL -->
+        <div *ngIf="tabActivo === 'adopciones'">
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="kpi-card kpi-azul bg-white rounded-3 p-4 shadow-sm h-100 d-flex flex-column justify-content-center">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="kpi-label">Tiempo Promedio de Adopción</span>
+                            <span class="kpi-icon kpi-icon-azul"><i class="bi bi-clock-history"></i></span>
+                        </div>
+                        <h2 class="kpi-value-lg mb-1">{{ analitico.adopcionesBienestar.tiempoPromedioAdopcionDias }} días</h2>
+                        <small class="text-muted">Desde ingreso hasta entrega en hogar</small>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-funnel me-2 text-primary"></i>Embudo de Adopciones
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Mascotas ingresadas → Solicitudes recibidas → Aprobadas → Completadas</p>
+                        </div>
+                        <div class="chart-wrapper chart-wrapper-sm">
+                            <canvas id="chartAdopcionesEmbudo"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-house me-2 text-primary"></i>Perfil de Adoptantes: Tipo de Vivienda
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Distribución según casa, departamento, finca u otro</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas *ngIf="analitico.adopcionesBienestar.perfilVivienda.length > 0" id="chartAdopcionesVivienda"></canvas>
+                            <div *ngIf="analitico.adopcionesBienestar.perfilVivienda.length === 0" class="empty-chart">
+                                <i class="bi bi-house text-muted fs-1"></i>
+                                <p class="text-muted mt-2 mb-0">Sin solicitudes de adopción registradas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="chart-card bg-white rounded-3 p-4 shadow-sm h-100">
+                        <div class="chart-header mb-3">
+                            <h5 class="chart-title">
+                                <i class="bi bi-award me-2 text-primary"></i>Perfil de Adoptantes: Experiencia
+                            </h5>
+                            <p class="chart-subtitle text-muted mb-0">Nivel de experiencia declarada con mascotas</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas *ngIf="analitico.adopcionesBienestar.perfilExperiencia.length > 0" id="chartAdopcionesExperiencia"></canvas>
+                            <div *ngIf="analitico.adopcionesBienestar.perfilExperiencia.length === 0" class="empty-chart">
+                                <i class="bi bi-award text-muted fs-1"></i>
+                                <p class="text-muted mt-2 mb-0">Sin solicitudes de adopción registradas</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
