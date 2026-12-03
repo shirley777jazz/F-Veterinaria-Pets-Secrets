@@ -6,9 +6,21 @@
             <p class="subtitulo">Administra los pedidos de la tienda</p>
         </div>
         <div class="header-actions">
-            <button class="btn-exportar" (click)="exportarPedidos()">
-                <i class="bi bi-download"></i>
-                Exportar
+            <button type="button"
+                    class="btn-exportar btn-exportar-excel"
+                    (click)="exportarExcel()"
+                    [disabled]="cargandoPedidos || pedidosFiltrados.length === 0"
+                    title="Exportar pedidos filtrados a Excel (.xlsx)">
+                <i class="bi bi-file-earmark-excel"></i>
+                Exportar Excel
+            </button>
+            <button type="button"
+                    class="btn-exportar btn-exportar-pdf"
+                    (click)="exportarPdf()"
+                    [disabled]="cargandoPedidos || pedidosFiltrados.length === 0"
+                    title="Exportar reporte de pedidos filtrados a PDF">
+                <i class="bi bi-file-earmark-pdf"></i>
+                Exportar PDF
             </button>
         </div>
     </div>
@@ -156,6 +168,18 @@
                     <option value="">Todos los estados</option>
                     <option *ngFor="let estado of estados" [value]="estado">{{ getNombreEstado(estado) }}</option>
                 </select>
+            </div>
+
+            <div class="filtro-fecha">
+                <label class="filtro-fecha-label" for="filtroFechaDesde">Desde</label>
+                <input id="filtroFechaDesde" type="date" class="fecha-filtro-input"
+                    [(ngModel)]="fechaDesde" (change)="filtrarPedidos()">
+            </div>
+
+            <div class="filtro-fecha">
+                <label class="filtro-fecha-label" for="filtroFechaHasta">Hasta</label>
+                <input id="filtroFechaHasta" type="date" class="fecha-filtro-input"
+                    [(ngModel)]="fechaHasta" (change)="filtrarPedidos()">
             </div>
         </div>
     </div>
@@ -412,6 +436,10 @@
         </div>
 
         <div class="modal-actions">
+            <button type="button" class="btn-exportar-comprobante" (click)="exportarComprobanteDetalle()">
+                <i class="bi bi-file-earmark-pdf"></i>
+                Comprobante PDF
+            </button>
             <button type="button" class="btn-cerrar-detalle" (click)="cerrarDetalle()">
                 <i class="bi bi-x-circle"></i>
                 Cerrar
