@@ -14,6 +14,7 @@ import { NotificacionService } from '../../../../../core/services/notificacion.s
 })
 export class PerfilComponent implements OnInit{
   currentUser: Usuario | null = null;
+  fotoError = false;
   formData: Partial<Usuario> = {};
   loading = false;
   subiendoFoto = false;
@@ -28,6 +29,7 @@ export class PerfilComponent implements OnInit{
   ngOnInit(): void {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
+      this.fotoError = false;
       if (user) {
         this.formData = { ...user };
       }

@@ -13,6 +13,7 @@ import { Usuario } from '../../../../../core/models/usuario';
 })
 export class UsuarioComponent implements OnInit {
   currentUser: Usuario | null = null;
+  fotoError = false;
   sidebarOpen = false;
 
   sidebarItems = [
@@ -33,6 +34,7 @@ export class UsuarioComponent implements OnInit {
   ngOnInit(): void {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
+      this.fotoError = false;
     });
   }
 

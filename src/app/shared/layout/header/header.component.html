@@ -27,7 +27,7 @@
 
             <div class="dropdown" *ngIf="logueado; else loginLink">
                 <button class="btn btn-link p-0 border-0 dropdown-toggle d-flex align-items-center" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                    <img *ngIf="fotoUsuario; else defaultDesktopAvatar" [src]="fotoUsuario" [alt]="nombreUsuario || 'Usuario'" class="header-avatar-img">
+                    <img *ngIf="fotoUsuario && !fotoError; else defaultDesktopAvatar" [src]="fotoUsuario" [alt]="nombreUsuario || 'Usuario'" referrerpolicy="no-referrer" (error)="fotoError = true" class="header-avatar-img">
                     <ng-template #defaultDesktopAvatar>
                         <i class="icono fa fa-user-circle fa-2x"></i>
                     </ng-template>
@@ -86,7 +86,7 @@
 
             <div class="dropdown" *ngIf="logueado; else loginLinkMobile">
                 <button class="btn btn-link p-0 border-0 dropdown-toggle d-flex align-items-center" type="button" id="userDropdownMobile" data-bs-toggle="dropdown" aria-expanded="false">
-                    <img *ngIf="fotoUsuario; else defaultMobileAvatar" [src]="fotoUsuario" [alt]="nombreUsuario || 'Usuario'" class="header-avatar-img header-avatar-img-sm">
+                    <img *ngIf="fotoUsuario && !fotoError; else defaultMobileAvatar" [src]="fotoUsuario" [alt]="nombreUsuario || 'Usuario'" referrerpolicy="no-referrer" (error)="fotoError = true" class="header-avatar-img header-avatar-img-sm">
                     <ng-template #defaultMobileAvatar>
                         <i class="iconos fa fa-user-circle fa-lg"></i>
                     </ng-template>

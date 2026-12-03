@@ -27,6 +27,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   nombreUsuario: string | null = null;
   userEmail: string | null = null;
   fotoUsuario: string | null = null;
+  fotoError: boolean = false;
   isAdmin: boolean = false;
   contadorCarrito: number = 0;
   
@@ -45,6 +46,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.nombreUsuario = user?.nombreCompleto || null;
       this.userEmail = user?.email || null;
       this.fotoUsuario = user?.fotoUrl || null;
+      this.fotoError = false;
       this.isAdmin = user?.rol === 'admin';
       
       // Gestionar carrito según el estado de autenticación

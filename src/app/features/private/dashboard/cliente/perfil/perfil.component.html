@@ -94,9 +94,11 @@
                             (change)="onFotoSelected($event)">
                         <div class="profile-avatar" (click)="!subiendoFoto && fotoInput.click()"
                             title="Haz clic para cambiar tu foto de perfil">
-                            <img *ngIf="currentUser?.fotoUrl; else defaultProfileIcon"
+                            <img *ngIf="currentUser?.fotoUrl && !fotoError; else defaultProfileIcon"
                                 [src]="currentUser?.fotoUrl"
                                 [alt]="currentUser?.nombreCompleto"
+                                referrerpolicy="no-referrer"
+                                (error)="fotoError = true"
                                 class="profile-avatar-img">
                             <ng-template #defaultProfileIcon>
                                 <i class="bi bi-person-circle"></i>
