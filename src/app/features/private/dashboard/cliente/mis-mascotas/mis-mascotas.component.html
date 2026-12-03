@@ -191,6 +191,18 @@
                 </div>
             </div>
 
+            <!-- Cuarta fila: Sede Asignada -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sedeId" class="form-label">Sede Asignada *</label>
+                    <select id="sedeId" class="form-control"
+                            [(ngModel)]="nuevaMascota.sedeId" name="sedeId" required>
+                        <option [ngValue]="undefined">Seleccionar sede</option>
+                        <option *ngFor="let sede of sedes" [ngValue]="sede.id">{{ sede.nombre }}</option>
+                    </select>
+                </div>
+            </div>
+
             <div class="modal-actions">
                 <button type="button" class="btn btn-cancelar" (click)="cerrarModal()">
                     <i class="bi bi-x-circle me-2"></i>

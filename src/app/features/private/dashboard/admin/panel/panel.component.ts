@@ -1,12 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { Usuario } from '../../../../../core/models/usuario';
 import { EstadisticasService } from '../../../../../core/services/estadisticas.service';
-import { EstadisticasResponse } from '../../../../../core/models/estadisticas.interface';
+import { DashboardAnaliticoResponse, EstadisticasResponse } from '../../../../../core/models/estadisticas.interface';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { Chart, registerables } from 'chart.js';
+
+Chart.register(...registerables);
+
+type TabDashboard = 'ejecutivo' | 'clinico' | 'tienda' | 'adopciones';
 
 interface ReporteData {
   usuarios: number;
@@ -24,14 +29,33 @@ interface ReporteData {
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.css'
 })
-export class PanelComponent implements OnInit {
+export class PanelComponent implements OnInit, OnDestroy {
   currentUser: Usuario | null = null;
   Math = Math; // Para usar Math en el template
   
   stats: EstadisticasResponse | null = null;
   cargandoEstadisticas = false;
 
+  // Variables para dashboards analíticos
+  analitico: DashboardAnaliticoResponse | null = null;
+  cargandoAnalitico = false;
+  errorAnalitico: string | null = null;
+  tabActivo: TabDashboard = 'ejecutivo';
+  periodoEvolucion: 'mensual' | 'semanal' = 'mensual';
+  private charts: Record<string, Chart> = {};
+
+  private readonly palette = {
+    azul: '#1A4E8D',
+    azulClaro: '#2B78E4',
+    azulOscuro: '#042c52',
+    celeste: '#8fddff',
+    verde: '#4CAF50',
+    grisOscuro: '#767676',
+    plomo: '#e5e5e5'
+  };
+
   // Variables para reportes
+  mostrarPanelReportes: boolean = false;
   fechaInicio: string = '';
   fechaFin: string = '';
   reporteGenerado: boolean = false;
@@ -48,7 +72,8 @@ export class PanelComponent implements OnInit {
 
   constructor(
     private authService: AuthService,
-    private estadisticasService: EstadisticasService
+    private estadisticasService: EstadisticasService,
+    private cdr: ChangeDetectorRef
   ) {
     // Establecer fechas por defecto (último mes)
     const hoy = new Date();
@@ -62,6 +87,11 @@ export class PanelComponent implements OnInit {
       this.currentUser = user;
     });
     this.cargarEstadisticas();
+    this.cargarDashboardAnalitico();
+  }
+
+  ngOnDestroy(): void {
+    this.destruirTodosLosGraficos();
   }
 
   cargarEstadisticas(): void {
@@ -298,5 +328,406 @@ export class PanelComponent implements OnInit {
     if (total >= 150) return 'MEDIO';
     if (total >= 50) return 'BAJO';
     return 'MUY BAJO';
+  }
+
+  cargarDashboardAnalitico(): void {
+    this.cargandoAnalitico = true;
+    this.errorAnalitico = null;
+    this.estadisticasService.obtenerDashboardAnalitico(this.periodoEvolucion).subscribe({
+      next: (data) => {
+        this.analitico = data;
+        this.cargandoAnalitico = false;
+        this.cdr.detectChanges();
+        requestAnimationFrame(() => this.renderizarGraficosTabActivo());
+      },
+      error: (err) => {
+        console.error('Error al cargar dashboard analítico:', err);
+        this.errorAnalitico = 'No se pudieron cargar los gráficos analíticos.';
+        this.cargandoAnalitico = false;
+      }
+    });
+  }
+
+  togglePanelReportes(): void {
+    this.mostrarPanelReportes = !this.mostrarPanelReportes;
+  }
+
+  recargarTodo(): void {
+    this.cargarEstadisticas();
+    this.cargarDashboardAnalitico();
+  }
+
+  totalIngresosPeriodo(): number {
+    if (!this.analitico) return 0;
+    return this.analitico.ejecutivo.ingresosEvolucion
+      .reduce((acc, item) => acc + item.ingresosTienda + item.ingresosServicios, 0);
+  }
+
+  totalCitasSedes(): number {
+    if (!this.analitico) return 0;
+    return this.analitico.ejecutivo.citasPorSede
+      .reduce((acc, s) => acc + s.pendientes + s.confirmadas + s.completadas + s.canceladas, 0);
+  }
+
+  totalCitasCumplimiento(): number {
+    if (!this.analitico) return 0;
+    const c = this.analitico.clinico.cumplimientoCitas;
+    return c.pendientes + c.confirmadas + c.completadas + c.canceladas;
+  }
+
+  tasaCumplimientoCitas(): number {
+    const total = this.totalCitasCumplimiento();
+    if (!total || !this.analitico) return 0;
+    return Math.round((this.analitico.clinico.cumplimientoCitas.completadas / total) * 100);
+  }
+
+  cambiarTab(tab: TabDashboard): void {
+    this.tabActivo = tab;
+    this.cdr.detectChanges();
+    requestAnimationFrame(() => this.renderizarGraficosTabActivo());
+  }
+
+  cambiarPeriodo(periodo: 'mensual' | 'semanal'): void {
+    if (this.periodoEvolucion === periodo) return;
+    this.periodoEvolucion = periodo;
+    this.cargarDashboardAnalitico();
+  }
+
+  private destruirTodosLosGraficos(): void {
+    Object.values(this.charts).forEach(chart => chart.destroy());
+    this.charts = {};
+  }
+
+  private crearGrafico(canvasId: string, config: any): void {
+    const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
+    if (!canvas) return;
+    if (this.charts[canvasId]) {
+      this.charts[canvasId].destroy();
+    }
+    this.charts[canvasId] = new Chart(canvas, config);
+  }
+
+  private renderizarGraficosTabActivo(): void {
+    if (!this.analitico) return;
+    this.destruirTodosLosGraficos();
+
+    switch (this.tabActivo) {
+      case 'ejecutivo':
+        this.renderEjecutivo();
+        break;
+      case 'clinico':
+        this.renderClinico();
+        break;
+      case 'tienda':
+        this.renderTienda();
+        break;
+      case 'adopciones':
+        this.renderAdopciones();
+        break;
+    }
+  }
+
+  private renderEjecutivo(): void {
+    const ej = this.analitico!.ejecutivo;
+
+    this.crearGrafico('chartEjecutivoIngresos', {
+      type: 'line',
+      data: {
+        labels: ej.ingresosEvolucion.map(i => i.periodo),
+        datasets: [
+          {
+            label: 'Tienda (Pedidos)',
+            data: ej.ingresosEvolucion.map(i => i.ingresosTienda),
+            borderColor: this.palette.azul,
+            backgroundColor: 'rgba(26, 78, 141, 0.15)',
+            tension: 0.35,
+            fill: true
+          },
+          {
+            label: 'Servicios Veterinarios (Citas)',
+            data: ej.ingresosEvolucion.map(i => i.ingresosServicios),
+            borderColor: this.palette.verde,
+            backgroundColor: 'rgba(76, 175, 80, 0.15)',
+            tension: 0.35,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => `${ctx.dataset.label}: S/${Number(ctx.parsed.y || 0).toFixed(2)}`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (value: any) => `S/${value}`
+            }
+          }
+        }
+      }
+    });
+
+    this.crearGrafico('chartEjecutivoSedes', {
+      type: 'bar',
+      data: {
+        labels: ej.citasPorSede.map(s => s.sede),
+        datasets: [
+          { label: 'Completadas', data: ej.citasPorSede.map(s => s.completadas), backgroundColor: this.palette.verde },
+          { label: 'Confirmadas', data: ej.citasPorSede.map(s => s.confirmadas), backgroundColor: this.palette.azulClaro },
+          { label: 'Pendientes', data: ej.citasPorSede.map(s => s.pendientes), backgroundColor: this.palette.celeste },
+          { label: 'Canceladas', data: ej.citasPorSede.map(s => s.canceladas), backgroundColor: this.palette.grisOscuro }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+
+  private renderClinico(): void {
+    const cl = this.analitico!.clinico;
+
+    this.crearGrafico('chartClinicoServicios', {
+      type: 'bar',
+      data: {
+        labels: cl.topServicios.map(s => s.label),
+        datasets: [{
+          label: 'Citas',
+          data: cl.topServicios.map(s => s.valor),
+          backgroundColor: this.palette.azul
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    this.crearGrafico('chartClinicoVeterinarios', {
+      type: 'bar',
+      data: {
+        labels: cl.cargaVeterinarios.map(v => v.veterinario),
+        datasets: [
+          { label: 'Asignadas', data: cl.cargaVeterinarios.map(v => v.asignadas), backgroundColor: this.palette.azulClaro },
+          { label: 'Completadas', data: cl.cargaVeterinarios.map(v => v.completadas), backgroundColor: this.palette.verde }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+
+    this.crearGrafico('chartClinicoCumplimiento', {
+      type: 'doughnut',
+      data: {
+        labels: ['Completadas', 'Confirmadas', 'Pendientes', 'Canceladas'],
+        datasets: [{
+          label: 'Citas',
+          data: [
+            cl.cumplimientoCitas.completadas,
+            cl.cumplimientoCitas.confirmadas,
+            cl.cumplimientoCitas.pendientes,
+            cl.cumplimientoCitas.canceladas
+          ],
+          backgroundColor: [this.palette.verde, this.palette.azulClaro, this.palette.celeste, this.palette.grisOscuro]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => `${ctx.label}: ${ctx.parsed} citas`
+            }
+          }
+        }
+      }
+    });
+
+    this.crearGrafico('chartClinicoEspecies', {
+      type: 'pie',
+      data: {
+        labels: cl.pacientesPorEspecie.map(e => e.label),
+        datasets: [{
+          label: 'Pacientes',
+          data: cl.pacientesPorEspecie.map(e => e.valor),
+          backgroundColor: [this.palette.azul, this.palette.azulClaro, this.palette.celeste, this.palette.verde, this.palette.grisOscuro]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => `${ctx.label}: ${ctx.parsed} atenciones`
+            }
+          }
+        }
+      }
+    });
+  }
+
+  private renderTienda(): void {
+    const ti = this.analitico!.tiendaInventario;
+
+    this.crearGrafico('chartTiendaTopProductos', {
+      type: 'bar',
+      data: {
+        labels: ti.topProductos.map(p => p.label),
+        datasets: [{
+          label: 'Unidades',
+          data: ti.topProductos.map(p => p.valor),
+          backgroundColor: this.palette.azulClaro
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    this.crearGrafico('chartTiendaCategorias', {
+      type: 'bar',
+      data: {
+        labels: ti.ventasPorCategoria.map(c => c.label),
+        datasets: [{
+          label: 'Ingresos (S/)',
+          data: ti.ventasPorCategoria.map(c => c.valor),
+          backgroundColor: [this.palette.azul, this.palette.azulClaro, this.palette.verde, this.palette.celeste]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => `S/${Number(ctx.parsed.y || 0).toFixed(2)}`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (value: any) => `S/${value}`
+            }
+          }
+        }
+      }
+    });
+
+    this.crearGrafico('chartTiendaMetodoPago', {
+      type: 'doughnut',
+      data: {
+        labels: ti.preferenciaPago.map(m => m.label),
+        datasets: [{
+          label: 'Pedidos',
+          data: ti.preferenciaPago.map(m => m.valor),
+          backgroundColor: [this.palette.azul, this.palette.verde, this.palette.celeste, this.palette.grisOscuro]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => `${ctx.label}: ${ctx.parsed} pedidos`
+            }
+          }
+        }
+      }
+    });
+  }
+
+  private renderAdopciones(): void {
+    const ad = this.analitico!.adopcionesBienestar;
+
+    this.crearGrafico('chartAdopcionesEmbudo', {
+      type: 'bar',
+      data: {
+        labels: ['Ingresadas', 'Solicitudes Recibidas', 'Aprobadas', 'Completadas'],
+        datasets: [{
+          label: 'Cantidad',
+          data: [
+            ad.embudo.ingresadas,
+            ad.embudo.solicitudesRecibidas,
+            ad.embudo.aprobadas,
+            ad.embudo.completadas
+          ],
+          backgroundColor: [this.palette.azulOscuro, this.palette.azul, this.palette.azulClaro, this.palette.verde]
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    this.crearGrafico('chartAdopcionesVivienda', {
+      type: 'bar',
+      data: {
+        labels: ad.perfilVivienda.map(v => v.label),
+        datasets: [{
+          label: 'Solicitudes',
+          data: ad.perfilVivienda.map(v => v.valor),
+          backgroundColor: this.palette.azul
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    this.crearGrafico('chartAdopcionesExperiencia', {
+      type: 'bar',
+      data: {
+        labels: ad.perfilExperiencia.map(e => e.label),
+        datasets: [{
+          label: 'Solicitudes',
+          data: ad.perfilExperiencia.map(e => e.valor),
+          backgroundColor: this.palette.verde
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
   }
 }

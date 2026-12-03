@@ -18,6 +18,8 @@ interface MascotaUsuario {
   fotoUrl: string;
   fechaIngreso: string;
   proximaCita?: string;
+  sedeId?: number;
+  sedeNombre?: string;
 }
 
 interface NuevaMascota {
@@ -28,6 +30,7 @@ interface NuevaMascota {
   edad: number;
   tamano: string;
   foto: string;
+  sedeId?: number;
 }
 
 @Component({
@@ -46,6 +49,7 @@ export class MisMascotasComponent implements OnInit{
   ) {}
 
   mascotas: MascotaUsuario[] = [];
+  sedes: any[] = [];
   cargando: boolean = false;
   error: string | null = null;
 
@@ -60,7 +64,8 @@ export class MisMascotasComponent implements OnInit{
     genero: '',
     edad: 0,
     tamano: '',
-    foto: ''
+    foto: '',
+    sedeId: undefined
   };
   
   // Opciones para selects
@@ -78,6 +83,18 @@ export class MisMascotasComponent implements OnInit{
 
   ngOnInit(): void {
     this.cargarMisMascotas();
+    this.cargarSedes();
+  }
+
+  cargarSedes(): void {
+    this.mascotaService.obtenerSedes().subscribe({
+      next: (sedes) => {
+        this.sedes = sedes;
+      },
+      error: (error) => {
+        console.error('Error al cargar sedes:', error);
+      }
+    });
   }
 
   /**
@@ -114,7 +131,9 @@ export class MisMascotasComponent implements OnInit{
       tamano: this.capitalizarPrimeraLetra(mascota.tamano || 'mediano'),
       fotoUrl: mascota.fotoUrl || 'assets/general/perro.webp',
       fechaIngreso: mascota.fechaIngreso || new Date().toISOString().split('T')[0],
-      proximaCita: undefined // Por ahora, se puede implementar después
+      proximaCita: undefined, // Por ahora, se puede implementar después
+      sedeId: mascota.sedeId,
+      sedeNombre: mascota.sedeNombre
     };
   }
 
@@ -165,7 +184,8 @@ export class MisMascotasComponent implements OnInit{
         genero: mascotaCompleta.genero,
         edad: mascotaCompleta.edad,
         tamano: mascotaCompleta.tamano,
-        foto: mascotaCompleta.fotoUrl
+        foto: mascotaCompleta.fotoUrl,
+        sedeId: mascotaCompleta.sedeId
       };
       
       // Si tiene foto, mostrar preview (tanto imágenes de assets como base64)
@@ -189,7 +209,8 @@ export class MisMascotasComponent implements OnInit{
       edad: mascota.edad,
       foto: mascota.fotoUrl,
       fechaRegistro: new Date(mascota.fechaIngreso),
-      proximaCita: mascota.proximaCita ? new Date(mascota.proximaCita) : undefined
+      proximaCita: mascota.proximaCita ? new Date(mascota.proximaCita) : undefined,
+      sedeNombre: mascota.sedeNombre
     };
   }
 
@@ -216,7 +237,8 @@ export class MisMascotasComponent implements OnInit{
       genero: '',
       edad: 0,
       tamano: '',
-      foto: ''
+      foto: '',
+      sedeId: undefined
     };
     this.imagenPreview = '';
     this.archivoSeleccionado = null;
@@ -380,7 +402,8 @@ export class MisMascotasComponent implements OnInit{
       vacunado: false, // Valores por defecto
       esterilizado: false,
       buenoConNinos: true,
-      buenoConOtrasMascotas: true
+      buenoConOtrasMascotas: true,
+      sedeId: this.nuevaMascota.sedeId
     };
 
     if (this.modoEdicion && this.mascotaEditando) {
@@ -422,7 +445,9 @@ export class MisMascotasComponent implements OnInit{
            this.nuevaMascota.raza.trim() !== '' &&
            this.nuevaMascota.genero !== '' &&
            this.nuevaMascota.edad > 0 &&
-           this.nuevaMascota.tamano !== '';
+           this.nuevaMascota.tamano !== '' &&
+           this.nuevaMascota.sedeId !== undefined &&
+           this.nuevaMascota.sedeId !== null;
   }
 
   private getImagenPorDefecto(especie: string): string {
